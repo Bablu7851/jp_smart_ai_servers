@@ -1,0 +1,61 @@
+
+import express from "express";
+import cors from "cors";
+import dotenv from "dotenv";
+import OpenAI from "openai";
+
+dotenv.config();
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+const ai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY
+});
+
+app.get("/", (req, res) => {
+  res.json({
+    name: "JP Voice AI",
+    status: "Online",
+    version: "1.0.0"
+  });
+});
+
+app.post("/chat", async (req, res) => {
+  try {
+    const { message } = req.body;
+
+    if (!message || typeof message !== "string") {
+      return res.status(400).json({
+        error: "Please enter a message"
+      });
+    }
+
+    const response = await ai.responses.create({
+      model: process.env.AI_MODEL || "gpt-5.4-mini",
+      instructions:
+        "You are JP Voice AI. Give accurate, clear and helpful answers. Understand Hindi and English. Reply in the language used by the user. Never invent facts.",
+      input: message,
+      max_output_tokens: 700
+    });
+
+    res.json({
+      reply: response.output_text
+    });
+
+  } catch (error) {
+    console.error("AI Error:", error.message);
+
+    res.status(500).json({
+      error: "AI response failed. Please try again."
+    });
+  }
+});
+
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+  console.log(`JP Voice AI running on port ${PORT}`);
+});
