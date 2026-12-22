@@ -1,13 +1,125 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mobiset AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101827;color:white;
+ font-family:Arial,sans-serif;text-align:center;
+ padding:25px 16px;
+}
+h1{color:#55c8ff;font-size:32px}
+p{color:#b8c5d6}
+.box{
+ max-width:450px;margin:25px auto;padding:22px;
+ background:#1c293b;border-radius:18px;
+}
+textarea{
+ width:100%;height:100px;padding:14px;
+ border-radius:12px;border:0;font-size:16px;
+}
+button{
+ background:#1689e8;color:white;border:0;
+ padding:13px 20px;border-radius:12px;
+ font-size:16px;margin:8px;cursor:pointer;
+}
+#reply{
+ background:#101827;padding:15px;
+ border-radius:12px;text-align:left;
+ min-height:80px;white-space:pre-wrap;
+}
+</style>
 </head>
-<body style="background:#101827;color:white;text-align:center;font-family:Arial;padding:30px">
+<body>
 <h1>Mobiset AI</h1>
-<p>नमस्ते! मैं आपका AI Voice Assistant हूँ।</p>
-<button onclick="alert('Mobiset Ready!')">Test</button>
+<p>Your Personal AI Voice Assistant</p>
+
+<div class="box">
+<textarea id="message" placeholder="यहाँ लिखें या माइक दबाकर बोलें..."></textarea>
+<br>
+<button onclick="listen()">🎤 बोलें</button>
+<button onclick="askAI()">पूछें</button>
+<button onclick="speakReply()">🔊 सुनें</button>
+<h3>AI का जवाब</h3>
+<div id="reply">नमस्ते! मैं Mobiset AI हूँ।</div>
+</div>
+
+<script>
+const API="https://jp-smart-ai-servers.onrender.com/chat";
+
+async function askAI(){
+ const message=document.getElementById("message").value.trim();
+ const reply=document.getElementById("reply");
+
+ if(!message){
+  reply.innerText="पहले कुछ लिखें या बोलें।";
+  return;
+ }
+
+ reply.innerText="AI जवाब तैयार कर रहा है...";
+
+ try{
+  const response=await fetch(API,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message})
+  });
+
+  const data=await response.json();
+  if(!response.ok) throw new Error(data.error || "Server error");
+
+  reply.innerText=data.reply || "जवाब नहीं मिला।";
+  speakReply();
+ }catch(error){
+  reply.innerText="Connection Error: "+error.message;
+ }
+}
+
+function listen(){
+ const Speech=window.SpeechRecognition || window.webkitSpeechRecognition;
+
+ if(!Speech){
+  alert("इस ब्राउज़र में Voice Recognition उपलब्ध नहीं है।");
+  return;
+ }
+
+ const recognition=new Speech();
+ recognition.lang="hi-IN";
+ recognition.interimResults=false;
+
+ recognition.onstart=()=>{
+  document.getElementById("reply").innerText="सुन रहा हूँ...";
+ };
+
+ recognition.onresult=(event)=>{
+  document.getElementById("message").value=
+   event.results[0][0].transcript;
+ };
+
+ recognition.onerror=(event)=>{
+  document.getElementById("reply").innerText=
+   "Mic Error: "+event.error;
+ };
+
+ recognition.start();
+}
+
+function speakReply(){
+ const text=document.getElementById("reply").innerText;
+ if(!("speechSynthesis" in window)){
+  alert("Voice output उपलब्ध नहीं है।");
+  return;
+ }
+ speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang="hi-IN";
+ speechSynthesis.speak(utterance);
+}
+</script>
 </body>
 </html>
+
